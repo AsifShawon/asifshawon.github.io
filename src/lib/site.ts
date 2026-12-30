@@ -38,9 +38,13 @@ export const INDEPENDENT_ROLES = ["Full-Stack Developer", "AI Engineer"] as cons
 /** "Ecommerce Executive · Full-Stack Developer · AI Engineer" */
 export const JOB_TITLE = [PRIMARY_ROLE, ...INDEPENDENT_ROLES].join(" · ");
 
+/** Unified positioning eyebrow shown on the homepage hero. */
+export const POSITIONING_LINE =
+  "Ecommerce & Garments Ops · Full-Stack Engineering · Applied AI";
+
 /** Longer-form identity sentence for hero subtext, About and Contact intros. */
 export const PROFILE_DESCRIPTION =
-  "Currently working as an Ecommerce Executive while independently building full-stack applications and practical AI-powered solutions.";
+  "Running e-commerce & garments operations while independently building full-stack systems and practical AI tools that remove operational bottlenecks.";
 
 export const SITE_TITLE =
   "Asif Bhuiyan Shawon | Ecommerce Executive, Full-Stack Developer & AI Engineer";

@@ -1,62 +1,49 @@
 import type { MetadataRoute } from "next";
-import { createClient } from "@supabase/supabase-js";
 
 import { absoluteUrl } from "@/lib/site";
+import { createAnonClient } from "@/lib/supabase/anon";
+import { fetchPublicProjectSlugs } from "@/lib/projectQueries";
 
 /** Rebuilt hourly so newly published posts appear without a redeploy. */
 export const revalidate = 3600;
 
 interface SitemapPost {
   slug: string;
-  updated_at: string | null;
+  updated_at?: string | null;
   published_at: string | null;
 }
 
 /**
- * Published posts only. Uses the anon key through the plain client (not the
- * cookie-bound server client) so this route never becomes request-dependent —
- * and RLS still keeps drafts out of the result.
+ * Published, non-archived posts only, via the cookie-free anon client so this
+ * route stays static/ISR-eligible and never sees drafts.
  */
 async function fetchPostEntries(): Promise<SitemapPost[]> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return [];
+  const supabase = createAnonClient();
+  if (!supabase) return [];
 
   try {
-    const supabase = createClient(url, key);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("blog_posts")
       .select("slug, updated_at, published_at")
       .eq("published", true)
+      .eq("archived", false)
       .order("published_at", { ascending: false })
       .returns<SitemapPost[]>();
 
-    return data ?? [];
+    if (!error && data) return data;
+
+    // Fallback before migration 0004 adds `updated_at` to `blog_posts`.
+    const legacy = await supabase
+      .from("blog_posts")
+      .select("slug, published_at")
+      .eq("published", true)
+      .eq("archived", false)
+      .order("published_at", { ascending: false })
+      .returns<SitemapPost[]>();
+
+    return legacy.data ?? [];
   } catch {
     // A sitemap is not worth failing a build over.
-    return [];
-  }
-}
-
-interface SitemapProject {
-  slug: string;
-}
-
-/** Every project has its own `/projects/[slug]` case-study page now. */
-async function fetchProjectEntries(): Promise<SitemapProject[]> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return [];
-
-  try {
-    const supabase = createClient(url, key);
-    const { data } = await supabase
-      .from("projects")
-      .select("slug")
-      .returns<SitemapProject[]>();
-
-    return data ?? [];
-  } catch {
     return [];
   }
 }
@@ -64,7 +51,7 @@ async function fetchProjectEntries(): Promise<SitemapProject[]> {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
 
-  // Public routes only — /admin, /api and the auth pages are excluded here and
+  // Public routes only — /admin, /api and auth pages are excluded here and
   // disallowed in robots.ts.
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: absoluteUrl("/"), lastModified: now, changeFrequency: "monthly", priority: 1 },
@@ -72,6 +59,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: absoluteUrl("/projects"),
       lastModified: now,
       changeFrequency: "monthly",
+      priority: 0.9,
+    },
+    {
+      url: absoluteUrl("/progress"),
+      lastModified: now,
+      changeFrequency: "weekly",
       priority: 0.9,
     },
     {
@@ -102,7 +95,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  const posts = await fetchPostEntries();
+  const [posts, projects] = await Promise.all([
+    fetchPostEntries(),
+    fetchPublicProjectSlugs(),
+  ]);
+
   const postRoutes: MetadataRoute.Sitemap = posts.map((post) => ({
     url: absoluteUrl(`/blog/${post.slug}`),
     lastModified: new Date(post.updated_at ?? post.published_at ?? now),
@@ -110,10 +107,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  const projects = await fetchProjectEntries();
   const projectRoutes: MetadataRoute.Sitemap = projects.map((project) => ({
     url: absoluteUrl(`/projects/${project.slug}`),
-    lastModified: now,
+    lastModified: project.updated_at ? new Date(project.updated_at) : now,
     changeFrequency: "monthly",
     priority: 0.7,
   }));

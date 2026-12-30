@@ -1,4 +1,4 @@
-import type { ProjectRow } from "@/lib/supabase/types";
+import type { MetricItem, ProjectCategory, ProjectRow, PublicProjectRow } from "@/lib/supabase/types";
 
 /**
  * The one typed shape every project surface (listing cards, rail, detail
@@ -29,6 +29,7 @@ export interface ProjectCaseStudy {
   number: number;
   projectTitle: string;
   category: string;
+  categoryKey: ProjectCategory;
   year: number | null;
   status: "Live" | "Completed" | null;
   role: string | null;
@@ -40,10 +41,13 @@ export interface ProjectCaseStudy {
   links: { github?: string; live?: string };
   overview: string | null;
   problem: string | null;
+  solution: string | null;
   contribution: string | null;
   features: string[] | null;
   technicalDecisions: string[] | null;
   outcome: string[] | null;
+  outcomeText: string | null;
+  metrics: MetricItem[];
   lessonsLearned: string | null;
   featured: boolean;
   isAiRelated: boolean;
@@ -258,24 +262,85 @@ const PROJECT_CONTENT: Record<string, ProjectContent> = {
   },
 };
 
-export function toProjectCaseStudy(row: ProjectRow, index: number): ProjectCaseStudy {
+const CATEGORY_LABELS: Record<ProjectCategory, string> = {
+  "ecommerce-ops": "Ecommerce & Ops",
+  "full-stack": "Full-Stack",
+  ai: "AI & ML",
+};
+
+function inferCategoryKey(rawCategory: string, rowCategory?: ProjectCategory): ProjectCategory {
+  if (rowCategory && rowCategory in CATEGORY_LABELS) return rowCategory;
+  if (/\bai\b|machine learning/i.test(rawCategory)) return "ai";
+  if (/e-?commerce|garment|ops/i.test(rawCategory)) return "ecommerce-ops";
+  return "full-stack";
+}
+
+function normalizeMetrics(raw: unknown): MetricItem[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(
+      (m): m is MetricItem =>
+        Boolean(m) &&
+        typeof m === "object" &&
+        typeof (m as MetricItem).label === "string" &&
+        typeof (m as MetricItem).value === "string"
+    )
+    .map((m) => ({ label: m.label.trim(), value: m.value.trim() }))
+    .filter((m) => m.label.length > 0 && m.value.length > 0);
+}
+
+export function toProjectCaseStudy(
+  row: ProjectRow | PublicProjectRow,
+  index: number
+): ProjectCaseStudy {
   const slug = row.slug || fallbackSlug(row.title);
-  const { category, summary } = parseShortDescription(row.short_description ?? "");
-  const content = PROJECT_CONTENT[slug];
+  const { category: parsedCategory, summary } = parseShortDescription(
+    row.short_description ?? ""
+  );
+  const legacyContent = PROJECT_CONTENT[slug];
+  const cs = row.case_study ?? {};
+  const categoryKey = inferCategoryKey(parsedCategory, row.category);
+  const displayCategory = row.category ? CATEGORY_LABELS[row.category] : parsedCategory;
+
   const gallery = (row.gallery_images ?? [])
     .filter((src) => src && src !== row.cover_image_url)
     .map((src): ProjectGalleryImage => ({ src }));
+
+  const problem = cs.problem?.trim() || null;
+  const solution = cs.solution?.trim() || null;
+  const outcomeText = cs.outcome?.trim() || null;
+  const overview =
+    cs.overview?.trim() ||
+    (!problem && !solution ? legacyContent?.overview ?? row.description?.trim() ?? null : null);
+
+  const features =
+    Array.isArray(cs.features) && cs.features.length > 0
+      ? cs.features
+      : legacyContent?.features ?? null;
+
+  const technicalDecisions =
+    Array.isArray(cs.technical_decisions) && cs.technical_decisions.length > 0
+      ? cs.technical_decisions
+      : legacyContent?.technicalDecisions ?? null;
+
+  const outcomeList = outcomeText
+    ? outcomeText
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+    : legacyContent?.outcome ?? null;
 
   return {
     id: row.id,
     slug,
     number: index + 1,
     projectTitle: row.title,
-    category,
-    year: PROJECT_YEAR[slug] ?? null,
+    category: displayCategory,
+    categoryKey,
+    year: row.year ?? PROJECT_YEAR[slug] ?? null,
     status: statusFor(row),
-    role: PROJECT_ROLE[slug] ?? null,
-    duration: null,
+    role: row.role ?? PROJECT_ROLE[slug] ?? null,
+    duration: row.duration ?? null,
     shortDescription: summary,
     image: row.cover_image_url ?? "",
     gallery,
@@ -284,14 +349,17 @@ export function toProjectCaseStudy(row: ProjectRow, index: number): ProjectCaseS
       github: row.github_link ?? undefined,
       live: row.live_link ?? undefined,
     },
-    overview: content?.overview ?? null,
-    problem: null,
+    overview,
+    problem,
+    solution,
     contribution: null,
-    features: content?.features ?? null,
-    technicalDecisions: content?.technicalDecisions ?? null,
-    outcome: content?.outcome ?? null,
-    lessonsLearned: null,
-    featured: category === "Featured Project",
-    isAiRelated: isAiRelated(category),
+    features,
+    technicalDecisions,
+    outcome: outcomeList,
+    outcomeText,
+    metrics: normalizeMetrics(cs.metrics),
+    lessonsLearned: cs.lessons_learned?.trim() || null,
+    featured: row.featured ?? parsedCategory === "Featured Project",
+    isAiRelated: categoryKey === "ai" || isAiRelated(displayCategory),
   };
 }

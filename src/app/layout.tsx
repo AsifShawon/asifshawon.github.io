@@ -5,6 +5,7 @@ import "./globals.css";
 // Namespaced `.blog-*` design system. Loaded globally because the shared
 // header's blog mega-menu uses the same primitives on non-blog routes.
 import "./blog-system.css";
+import "./styles/progress.css";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 import { GoogleAnalytics } from '@next/third-parties/google'
 

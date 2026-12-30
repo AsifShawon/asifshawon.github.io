@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Avatar } from "./ui";
 import {
+  Activity,
   LayoutDashboard,
   FileText,
   FolderKanban,
@@ -16,13 +17,16 @@ import {
   ExternalLink,
   Search,
   Menu,
+  Plus,
   X,
   ChevronDown,
 } from "lucide-react";
+import QuickLogDrawer from "./(protected)/progress/QuickLogDrawer";
 
 /* ─── Nav Items ─────────────────────────────────────────────── */
 const NAV_ITEMS = [
   { href: "/admin",          label: "Dashboard", icon: LayoutDashboard, exact: true },
+  { href: "/admin/progress", label: "Progress",  icon: Activity },
   { href: "/admin/posts",    label: "Posts",     icon: FileText },
   { href: "/admin/projects", label: "Projects",  icon: FolderKanban },
   { href: "/admin/services", label: "Services",  icon: Wrench },
@@ -44,6 +48,7 @@ export default function AdminTopNav({ email }: { email: string }) {
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userOpen,   setUserOpen]   = useState(false);
+  const [quickLogOpen, setQuickLogOpen] = useState(false);
   const userRef = useRef<HTMLDivElement>(null);
 
   /* Search state */
@@ -54,11 +59,14 @@ export default function AdminTopNav({ email }: { email: string }) {
   const inputRef         = useRef<HTMLInputElement>(null);
   const searchWrapperRef = useRef<HTMLDivElement>(null);
 
-  /* Ctrl+K */
+  /* Ctrl+K (Search) & Ctrl+J (Quick Log) */
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault(); inputRef.current?.focus();
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
+        e.preventDefault(); setQuickLogOpen((open) => !open);
       }
     };
     document.addEventListener("keydown", h);
@@ -175,6 +183,17 @@ export default function AdminTopNav({ email }: { email: string }) {
 
           {/* ── RIGHT: Controls ───────────────────────────── */}
           <div className="ml-auto flex shrink-0 items-center gap-2">
+
+            {/* Quick Log */}
+            <button
+              type="button"
+              onClick={() => setQuickLogOpen(true)}
+              title="Quick Log (Ctrl+J)"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#76ABAE] to-[#5a9ca0] px-3 text-xs font-semibold text-[#061317] shadow-sm transition-opacity hover:opacity-90"
+            >
+              <Plus size={13} />
+              <span className="hidden sm:inline">Quick Log</span>
+            </button>
 
             {/* Search */}
             <div ref={searchWrapperRef} className="relative hidden sm:block">
@@ -327,6 +346,8 @@ export default function AdminTopNav({ email }: { email: string }) {
           </div>
         )}
       </header>
+
+      <QuickLogDrawer open={quickLogOpen} onClose={() => setQuickLogOpen(false)} />
     </>
   );
 }

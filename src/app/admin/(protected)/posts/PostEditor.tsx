@@ -7,6 +7,9 @@ import Placeholder from "@tiptap/extension-placeholder";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { revalidateBlogRoutes } from "@/app/admin/actions";
+import PublicPreviewToggle from "@/app/admin/PublicPreviewToggle";
+import PostContent from "@/app/blog/[slug]/PostContent";
 import { uploadImageToStorage } from "@/lib/uploadImage";
 import type { BlogPost } from "@/lib/supabase/types";
 import { AdminButton, AdminCard, AdminInput, AdminLabel, AdminTextarea } from "../../ui";
@@ -125,6 +128,7 @@ export default function PostEditor({ initialPost }: { initialPost?: BlogPost }) 
     }
 
     setPublished(nextPublished);
+    await revalidateBlogRoutes(data.slug).catch(() => {});
     if (!initialPost) {
       router.push(`/admin/posts/${data.id}`);
     } else {
@@ -144,6 +148,7 @@ export default function PostEditor({ initialPost }: { initialPost?: BlogPost }) 
       setError(deleteError.message);
       return;
     }
+    await revalidateBlogRoutes(initialPost.slug).catch(() => {});
     router.push("/admin/posts");
   }
 
@@ -178,83 +183,118 @@ export default function PostEditor({ initialPost }: { initialPost?: BlogPost }) 
 
       {error && <p className="mb-4 text-sm text-red-400">{error}</p>}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[2fr_1fr]">
-        <AdminCard>
-          <EditorToolbar editor={editor} />
-          <EditorContent editor={editor} />
-        </AdminCard>
+      <PublicPreviewToggle
+        visibility={published && !archived ? "public" : "draft"}
+        preview={
+          <div className="blog-shell rounded-xl p-2 sm:p-4">
+            <article className="mx-auto max-w-[45rem] space-y-6">
+              <header className="space-y-3">
+                {tags.trim() && (
+                  <p className="type-label text-[var(--site-primary)]">
+                    {tags.split(",")[0]?.trim()}
+                  </p>
+                )}
+                <h1 className="blog-display text-[2rem] leading-[1.1] sm:text-[2.75rem]">
+                  {title || "Untitled Post"}
+                </h1>
+                {excerpt && (
+                  <p className="text-base leading-relaxed text-[var(--blog-text-muted)]">
+                    {excerpt}
+                  </p>
+                )}
+              </header>
+              {coverImageUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={coverImageUrl}
+                  alt={title || "Cover"}
+                  className="aspect-[16/9] w-full rounded-[16px] border border-[var(--blog-border)] object-cover"
+                />
+              )}
+              {editor && <PostContent content={editor.getJSON()} />}
+            </article>
+          </div>
+        }
+        editor={
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[2fr_1fr]">
+            <AdminCard>
+              <EditorToolbar editor={editor} />
+              <EditorContent editor={editor} />
+            </AdminCard>
 
-        <div className="flex flex-col gap-4">
-          <AdminCard>
-            <AdminLabel>Title</AdminLabel>
-            <AdminInput
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Post title"
-              className="mb-4"
-            />
-            <AdminLabel>Slug</AdminLabel>
-            <AdminInput
-              value={slug}
-              onChange={(e) => setSlug(e.target.value)}
-              placeholder={slugify(title) || "auto-generated-from-title"}
-              className="mb-4"
-            />
-            <AdminLabel>Excerpt</AdminLabel>
-            <AdminTextarea
-              rows={3}
-              value={excerpt}
-              onChange={(e) => setExcerpt(e.target.value)}
-              placeholder="Short summary shown on the blog list"
-              className="mb-4"
-            />
-            <AdminLabel>Tags (comma-separated)</AdminLabel>
-            <AdminInput
-              value={tags}
-              onChange={(e) => setTags(e.target.value)}
-              placeholder="ai, engineering, notes"
-            />
-          </AdminCard>
+            <div className="flex flex-col gap-4">
+              <AdminCard>
+                <AdminLabel>Title</AdminLabel>
+                <AdminInput
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Post title"
+                  className="mb-4"
+                />
+                <AdminLabel>Slug</AdminLabel>
+                <AdminInput
+                  value={slug}
+                  onChange={(e) => setSlug(e.target.value)}
+                  placeholder={slugify(title) || "auto-generated-from-title"}
+                  className="mb-4"
+                />
+                <AdminLabel>Excerpt</AdminLabel>
+                <AdminTextarea
+                  rows={3}
+                  value={excerpt}
+                  onChange={(e) => setExcerpt(e.target.value)}
+                  placeholder="Short summary shown on the blog list"
+                  className="mb-4"
+                />
+                <AdminLabel>Tags (comma-separated)</AdminLabel>
+                <AdminInput
+                  value={tags}
+                  onChange={(e) => setTags(e.target.value)}
+                  placeholder="ai, engineering, notes"
+                />
+              </AdminCard>
 
-          <AdminCard>
-            <ImageUploadField
-              label="Cover Image"
-              value={coverImageUrl}
-              onChange={setCoverImageUrl}
-              folder="posts"
-            />
-          </AdminCard>
+              <AdminCard>
+                <ImageUploadField
+                  label="Cover Image"
+                  value={coverImageUrl}
+                  onChange={setCoverImageUrl}
+                  folder="posts"
+                />
+              </AdminCard>
 
-          <AdminCard className="flex flex-col gap-3">
-            <label className="flex items-center gap-3 text-sm text-gray-200">
-              <input
-                type="checkbox"
-                checked={published}
-                onChange={(e) => setPublished(e.target.checked)}
-                className="h-4 w-4 accent-[#76ABAE]"
-              />
-              Published
-            </label>
-            <p className="text-xs text-gray-500">
-              Drafts are only visible to you while signed in.
-            </p>
+              <AdminCard className="flex flex-col gap-3">
+                <label className="flex items-center gap-3 text-sm text-gray-200">
+                  <input
+                    type="checkbox"
+                    checked={published}
+                    onChange={(e) => setPublished(e.target.checked)}
+                    className="h-4 w-4 accent-[#76ABAE]"
+                  />
+                  Published
+                </label>
+                <p className="text-xs text-gray-500">
+                  Drafts are only visible to you while signed in.
+                </p>
 
-            <label className="flex items-center gap-3 text-sm text-gray-200">
-              <input
-                type="checkbox"
-                checked={archived}
-                onChange={(e) => setArchived(e.target.checked)}
-                className="h-4 w-4 accent-amber-500"
-              />
-              Archived
-            </label>
-            <p className="text-xs text-gray-500">
-              Hides this post from the public site even if Published, without
-              deleting it.
-            </p>
-          </AdminCard>
-        </div>
-      </div>
+                <label className="flex items-center gap-3 text-sm text-gray-200">
+                  <input
+                    type="checkbox"
+                    checked={archived}
+                    onChange={(e) => setArchived(e.target.checked)}
+                    className="h-4 w-4 accent-amber-500"
+                  />
+                  Archived
+                </label>
+                <p className="text-xs text-gray-500">
+                  Hides this post from the public site even if Published, without
+                  deleting it.
+                </p>
+              </AdminCard>
+            </div>
+          </div>
+        }
+      />
     </div>
   );
 }

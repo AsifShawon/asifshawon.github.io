@@ -2,16 +2,25 @@ import type { Metadata } from "next";
 
 import EnhancedHome from "./components/EnhancedHome";
 import CursorFollower from "./components/CursorFollower";
-import { createClient } from "@/lib/supabase/server";
+import { createAnonClient } from "@/lib/supabase/anon";
+import { fetchPublicProgress } from "@/lib/progressQueries";
+import { fetchPublicProjects } from "@/lib/projectQueries";
 import type { Profile } from "@/lib/supabase/types";
-import { absoluteUrl, JOB_TITLE, PROFILE_DESCRIPTION, SITE_NAME, SOCIAL_PROFILES } from "@/lib/site";
+import {
+  absoluteUrl,
+  JOB_TITLE,
+  PROFILE_DESCRIPTION,
+  SITE_NAME,
+  SOCIAL_PROFILES,
+} from "@/lib/site";
+
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-/** ProfilePage + Person: this site *is* the portfolio of one person. Every
- *  field below is already present in the repository — nothing is invented. */
+/** ProfilePage + Person: this site *is* the portfolio of one person. */
 const personLd = {
   "@context": "https://schema.org",
   "@type": "ProfilePage",
@@ -31,12 +40,24 @@ const personLd = {
 };
 
 export default async function Page() {
-  const supabase = await createClient();
-  const profileResult = await supabase
-    .from("profiles")
-    .select("full_name")
-    .limit(1)
-    .maybeSingle<Pick<Profile, "full_name">>();
+  const supabase = createAnonClient();
+
+  const [profileResult, recentProgress, projects] = await Promise.all([
+    supabase
+      ? supabase
+          .from("profiles")
+          .select("full_name")
+          .limit(1)
+          .maybeSingle<Pick<Profile, "full_name">>()
+      : Promise.resolve({ data: null }),
+    fetchPublicProgress({ limit: 2 }),
+    fetchPublicProjects(),
+  ]);
+
+  const projectLinks: Record<string, { title: string; slug: string }> = {};
+  for (const project of projects) {
+    projectLinks[project.id] = { title: project.title, slug: project.slug };
+  }
 
   return (
     <>
@@ -45,8 +66,15 @@ export default async function Page() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(personLd) }}
       />
       <CursorFollower />
-      <main id="main-content" className="relative flex min-h-screen min-h-[100dvh] flex-col justify-center py-6 sm:py-8 lg:py-12">
-        <EnhancedHome fullName={profileResult.data?.full_name} />
+      <main
+        id="main-content"
+        className="relative flex min-h-screen min-h-[100dvh] flex-col justify-center py-10 sm:py-12 lg:py-14"
+      >
+        <EnhancedHome
+          fullName={profileResult.data?.full_name}
+          recentProgress={recentProgress}
+          projectLinks={projectLinks}
+        />
       </main>
     </>
   );

@@ -7,16 +7,19 @@ import type { ProjectCaseStudy } from "./transform";
  * for its scroll/prev-next state.
  */
 export default function ProjectShowcase({ projects }: { projects: ProjectCaseStudy[] }) {
+  const countLabel = projects.length === 1 ? "1 project" : `${projects.length} projects`;
   return (
     <div className="project-showcase">
       <aside className="project-showcase__slab">
         <p className="project-showcase__label">01 / Selected work</p>
-        <h2 className="project-showcase__heading">Five projects, shipped end to end</h2>
+        <h2 className="project-showcase__heading">
+          {countLabel}, shipped end to end
+        </h2>
         <p className="project-showcase__sentence">
-          Ecommerce builds, full-stack apps and AI features — each one linked to real code
-          and, where it&apos;s still live, a working demo.
+          Ecommerce operations, full-stack apps and AI systems — each one backed by real
+          architecture, outcomes, and live code.
         </p>
-        <p className="project-showcase__count">{projects.length} projects</p>
+        <p className="project-showcase__count">{countLabel}</p>
       </aside>
 
       <div className="project-showcase__rail-wrap">

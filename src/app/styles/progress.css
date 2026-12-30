@@ -1,0 +1,429 @@
+/* =========================================================================
+   Progress Tracker & Admin Public Preview (Verdant Mist light-theme scope)
+   ========================================================================= */
+
+.verdant-preview {
+  background: var(--site-bg);
+  color: var(--site-text);
+  font-family: var(--font-body), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+.verdant-preview h1,
+.verdant-preview h2,
+.verdant-preview h3 {
+  color: var(--site-text-strong);
+  font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ---------------------------------------------------------- Progress Card */
+.progress-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem 1.4rem;
+  border-radius: var(--ml-radius-card);
+  border: 1px solid var(--site-border);
+  background: var(--site-surface-raised);
+  box-shadow: var(--ml-shadow-sm);
+  transition: border-color var(--site-fast) var(--site-ease),
+    box-shadow var(--site-fast) var(--site-ease);
+}
+
+.progress-card:hover {
+  border-color: var(--site-border-strong);
+  box-shadow: var(--ml-shadow-md);
+}
+
+.progress-card--compact {
+  padding: 1rem 1.15rem;
+  gap: 0.5rem;
+}
+
+.progress-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.progress-card__category {
+  color: var(--site-primary);
+  font-weight: 500;
+}
+
+.progress-card__date {
+  margin-left: auto;
+  color: var(--site-text-muted);
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.progress-card__title {
+  margin: 0;
+  color: var(--site-text-strong);
+  font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  font-weight: 500;
+  line-height: 1.28;
+}
+
+.progress-card__summary {
+  margin: 0;
+  max-width: 68ch;
+  color: var(--site-text);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.progress-card__metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progress-metric {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.32rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface-soft);
+}
+
+.progress-metric__value {
+  color: var(--site-primary);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.progress-metric__label {
+  color: var(--site-text-on-surface);
+  font-size: 0.75rem;
+}
+
+.progress-card__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--site-border);
+}
+
+.progress-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-border);
+  background: var(--site-bg);
+  color: var(--site-text-strong);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.72rem;
+  text-decoration: none;
+  transition: border-color var(--site-fast) var(--site-ease),
+    background var(--site-fast) var(--site-ease);
+}
+
+.progress-chip:hover {
+  border-color: var(--site-primary);
+  background: var(--site-surface);
+}
+
+.progress-chip--project {
+  border-color: rgba(23, 108, 82, 0.35);
+  background: rgba(23, 108, 82, 0.08);
+  color: var(--site-primary);
+}
+
+/* --------------------------------------------------------- Status Badges */
+.progress-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.progress-status__dot {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 999px;
+}
+
+.progress-status--shipped {
+  background: rgba(23, 108, 82, 0.12);
+  color: var(--site-primary);
+}
+.progress-status--shipped .progress-status__dot {
+  background: var(--site-primary);
+}
+
+.progress-status--in-progress {
+  background: rgba(79, 95, 208, 0.12);
+  color: var(--site-digital-accent);
+}
+.progress-status--in-progress .progress-status__dot {
+  background: var(--site-digital-accent);
+}
+
+.progress-status--planned,
+.progress-status--paused {
+  background: var(--site-surface-soft);
+  color: var(--site-text-on-surface);
+}
+.progress-status--planned .progress-status__dot,
+.progress-status--paused .progress-status__dot {
+  background: var(--site-border-strong);
+}
+
+/* --------------------------------------------------------- /progress Page */
+.progress-tracks {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .progress-tracks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .progress-tracks {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.progress-track-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  padding: 1rem 1.1rem;
+  border-radius: 16px;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface-soft);
+  text-align: left;
+  transition: border-color var(--site-fast) var(--site-ease),
+    background var(--site-fast) var(--site-ease),
+    transform var(--site-fast) var(--site-ease);
+}
+
+.progress-track-card:hover {
+  border-color: var(--site-border-strong);
+  background: var(--site-surface-raised);
+  transform: translateY(-2px);
+}
+
+.progress-track-card--active {
+  border-color: var(--site-primary);
+  background: var(--site-surface-raised);
+  box-shadow: var(--ml-shadow-sm);
+}
+
+.progress-track-card__label {
+  color: var(--site-primary);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.progress-track-card__counts {
+  color: var(--site-text-strong);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.progress-track-card__latest {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--site-text-muted);
+  font-size: 0.78rem;
+}
+
+.progress-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--site-border);
+}
+
+.progress-filters__group {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  max-width: 100%;
+  gap: 0.45rem;
+  padding-bottom: 0.15rem;
+}
+
+.progress-filter-pill {
+  flex-shrink: 0;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface-raised);
+  color: var(--site-text);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.74rem;
+  cursor: pointer;
+  transition: border-color var(--site-fast) var(--site-ease),
+    background var(--site-fast) var(--site-ease),
+    color var(--site-fast) var(--site-ease);
+}
+
+.progress-filter-pill:hover {
+  border-color: var(--site-primary);
+  color: var(--site-text-strong);
+}
+
+.progress-filter-pill--active {
+  border-color: var(--site-primary);
+  background: var(--site-primary);
+  color: var(--site-on-primary);
+}
+
+.progress-filter-pill--active:hover {
+  color: var(--site-on-primary);
+}
+
+.progress-month__heading {
+  margin-bottom: 1rem;
+  color: var(--site-text-muted);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.progress-timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-left: 1.5rem;
+  border-left: 1px solid var(--site-border);
+}
+
+.progress-timeline__item {
+  position: relative;
+}
+
+.progress-timeline__node {
+  position: absolute;
+  left: -1.82rem;
+  top: 1.35rem;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 999px;
+  border: 2px solid var(--site-primary);
+  background: var(--site-bg);
+}
+
+/* ------------------------------------------------------ Homepage Now Strip */
+.home-now-strip {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--site-border);
+  max-width: 56rem;
+}
+
+.home-now-strip__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.85rem;
+}
+
+.home-now-strip__grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .home-now-strip__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Prevent floating action buttons from colliding with homepage Now strip on tablet widths */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .floating-action--floating.floating-action--cv {
+    top: 1.5rem;
+    right: 6rem;
+  }
+
+  .floating-action--floating.floating-action--socials {
+    top: 1.5rem;
+    right: 1.5rem;
+    bottom: auto;
+  }
+
+  .floating-action--floating.floating-action--socials .floating-action__expanded {
+    top: calc(100% + 0.9rem);
+    bottom: auto;
+  }
+}
+
+/* --------------------------------------------------------- Case Study KPIs */
+.case-study-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+
+@media (min-width: 640px) {
+  .case-study-kpis {
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  }
+}
+
+.case-study-kpi {
+  padding: 1rem 1.15rem;
+  border-radius: 16px;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface-raised);
+}
+
+.case-study-kpi__value {
+  color: var(--site-primary);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.65rem);
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.case-study-kpi__label {
+  margin-top: 0.3rem;
+  color: var(--site-text-on-surface);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}

@@ -761,14 +761,14 @@ select {
     opacity: 1;
 }
 
-.tiptap-content,
-.ProseMirror {
+.admin-cursor-reset .tiptap-content,
+.admin-cursor-reset .ProseMirror {
     outline: none;
     min-height: 350px;
 }
 
-.tiptap-content h1,
-.ProseMirror h1 {
+.admin-cursor-reset .tiptap-content h1,
+.admin-cursor-reset .ProseMirror h1 {
     font-size: 2.25rem;
     line-height: 2.5rem;
     font-weight: 700;
@@ -778,8 +778,8 @@ select {
     margin-bottom: 0.75rem;
 }
 
-.tiptap-content h2,
-.ProseMirror h2 {
+.admin-cursor-reset .tiptap-content h2,
+.admin-cursor-reset .ProseMirror h2 {
     font-size: 1.75rem;
     line-height: 2rem;
     font-weight: 700;
@@ -789,8 +789,8 @@ select {
     margin-bottom: 0.5rem;
 }
 
-.tiptap-content h3,
-.ProseMirror h3 {
+.admin-cursor-reset .tiptap-content h3,
+.admin-cursor-reset .ProseMirror h3 {
     font-size: 1.35rem;
     line-height: 1.75rem;
     font-weight: 600;
@@ -800,30 +800,30 @@ select {
     margin-bottom: 0.5rem;
 }
 
-.tiptap-content ul,
-.ProseMirror ul {
+.admin-cursor-reset .tiptap-content ul,
+.admin-cursor-reset .ProseMirror ul {
     list-style-type: disc !important;
     padding-left: 1.5rem !important;
     margin-top: 0.5rem;
     margin-bottom: 0.5rem;
 }
 
-.tiptap-content ol,
-.ProseMirror ol {
+.admin-cursor-reset .tiptap-content ol,
+.admin-cursor-reset .ProseMirror ol {
     list-style-type: decimal !important;
     padding-left: 1.5rem !important;
     margin-top: 0.5rem;
     margin-bottom: 0.5rem;
 }
 
-.tiptap-content li,
-.ProseMirror li {
+.admin-cursor-reset .tiptap-content li,
+.admin-cursor-reset .ProseMirror li {
     margin-top: 0.25rem;
     margin-bottom: 0.25rem;
 }
 
-.tiptap-content blockquote,
-.ProseMirror blockquote {
+.admin-cursor-reset .tiptap-content blockquote,
+.admin-cursor-reset .ProseMirror blockquote {
     border-left: 4px solid #76ABAE;
     padding-left: 1rem;
     margin-top: 1rem;
@@ -832,16 +832,16 @@ select {
     color: #a1a1aa;
 }
 
-.tiptap-content a,
-.ProseMirror a {
+.admin-cursor-reset .tiptap-content a,
+.admin-cursor-reset .ProseMirror a {
     color: #76ABAE;
     text-decoration: underline;
     text-underline-offset: 4px;
     cursor: pointer;
 }
 
-.tiptap-content code,
-.ProseMirror code {
+.admin-cursor-reset .tiptap-content code,
+.admin-cursor-reset .ProseMirror code {
     background-color: rgba(255, 255, 255, 0.1);
     color: #76ABAE;
     padding: 0.2rem 0.4rem;
@@ -850,14 +850,14 @@ select {
     font-size: 0.9em;
 }
 
-.tiptap-content img,
-.ProseMirror img {
+.admin-cursor-reset .tiptap-content img,
+.admin-cursor-reset .ProseMirror img {
     border-radius: 0.75rem;
     border: 1px solid rgba(255, 255, 255, 0.1);
     margin: 1rem auto;
 }
 
-.ProseMirror p.is-editor-empty:first-child::before {
+.admin-cursor-reset .ProseMirror p.is-editor-empty:first-child::before {
     float: left;
     height: 0;
     color: rgba(147, 177, 166, 0.4);

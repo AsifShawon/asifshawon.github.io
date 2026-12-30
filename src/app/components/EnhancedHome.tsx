@@ -1,15 +1,22 @@
 'use client';
 import React from 'react';
+import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import Menu from '../comps/menu';
 import FloatingActions from './FloatingActions';
-import RoleRotator from './RoleRotator';
-import { PROFILE_DESCRIPTION } from '@/lib/site';
+import ProgressEntryCard from './ProgressEntryCard';
+import { POSITIONING_LINE, PROFILE_DESCRIPTION } from '@/lib/site';
+import type { PublicProgressEntry } from '@/lib/supabase/types';
 
 export default function EnhancedHome({
   fullName,
+  recentProgress = [],
+  projectLinks = {},
 }: {
   fullName?: string | null;
+  recentProgress?: PublicProgressEntry[];
+  projectLinks?: Record<string, { title: string; slug: string }>;
 }) {
   // Framer's JS animations aren't covered by the CSS reduced-motion rules.
   const reduceMotion = useReducedMotion();
@@ -30,12 +37,16 @@ export default function EnhancedHome({
         animate={{ opacity: 1 }}
         transition={{ duration: reduceMotion ? 0 : 0.45 }}
       >
-        <motion.h1 className="type-display leading-[1.05]" {...rise(0.05)}>
-          {fullName || 'Asif Bhuiyan Shawon'}
-        </motion.h1>
+        <motion.div {...rise(0.03)} className="flex flex-col gap-3">
+          <p className="font-mono text-[0.78rem] font-medium uppercase tracking-[0.08em] text-[var(--site-primary)] sm:text-[0.875rem]">
+            {POSITIONING_LINE}
+          </p>
+          <h1 className="type-display leading-[1.05]">
+            {fullName || 'Asif Bhuiyan Shawon'}
+          </h1>
+        </motion.div>
 
-        <motion.div {...rise(0.15)} className="flex flex-col gap-3">
-          <RoleRotator />
+        <motion.div {...rise(0.14)} className="flex flex-col gap-3">
           <p className="type-body-lg measure text-[var(--site-text-muted)]">
             {PROFILE_DESCRIPTION}
           </p>
@@ -44,9 +55,51 @@ export default function EnhancedHome({
           </p>
         </motion.div>
 
-        <motion.nav aria-label="Primary" {...rise(0.25)} className="pt-1 sm:pt-2">
+        <motion.nav aria-label="Primary" {...rise(0.22)} className="pt-1 sm:pt-2">
           <Menu variant="hero" />
         </motion.nav>
+
+        <motion.section
+          aria-label="Recent proof of work"
+          {...rise(0.3)}
+          className="home-now-strip"
+        >
+          <div className="home-now-strip__header">
+            <p className="type-label text-[var(--site-text-muted)]">
+              Now · Recently Operating &amp; Shipping
+            </p>
+            <Link
+              href="/progress"
+              className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[var(--site-primary)] underline-offset-4 hover:underline"
+            >
+              View full progress log
+              <ArrowRight size={13} aria-hidden="true" />
+            </Link>
+          </div>
+
+          {recentProgress.length > 0 ? (
+            <div className="home-now-strip__grid">
+              {recentProgress.map((entry) => (
+                <ProgressEntryCard
+                  key={entry.id}
+                  entry={entry}
+                  compact
+                  projectLink={
+                    entry.project_id ? projectLinks[entry.project_id] ?? null : null
+                  }
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="type-small text-[var(--site-text-muted)]">
+              Tracking weekly milestones across E-commerce Ops, Full-Stack builds, and AI experiments —{' '}
+              <Link href="/progress" className="text-[var(--site-primary)] underline underline-offset-4">
+                open the live changelog
+              </Link>
+              .
+            </p>
+          )}
+        </motion.section>
       </motion.div>
 
       <FloatingActions />

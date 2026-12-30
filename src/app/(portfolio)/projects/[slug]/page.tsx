@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Image from "next/image";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { fetchPublicProjects, fetchPublicProjectSlugs } from "@/lib/projectQueries";
+import { fetchPublicProgressForProject } from "@/lib/progressQueries";
+import { OG_IMAGE, SITE_NAME, absoluteUrl } from "@/lib/site";
 import { ExternalLink, Github } from "lucide-react";
 
-import { createClient } from "@/lib/supabase/server";
-import { OG_IMAGE, SITE_NAME, absoluteUrl } from "@/lib/site";
-import type { ProjectRow } from "@/lib/supabase/types";
 import Container from "@/components/ui/container";
 import { Button } from "@/components/ui/button";
 import CustomBreadcrumb from "@/app/comps/breadCrumb";
+import ProgressEntryCard from "@/app/components/ProgressEntryCard";
 
 import { toProjectCaseStudy, type ProjectCaseStudy } from "../transform";
 import { findNextProject, findRelatedProjects } from "../relatedProjects";
@@ -18,35 +18,17 @@ import SectionBulletList from "../SectionBulletList";
 import ProjectSidebar from "../ProjectSidebar";
 import NextProjectPanel from "../NextProjectPanel";
 
-/** Every project, in display order — the one query every piece of this page
- *  (current project, related sidebar, next-project panel) is built from, so
- *  they can never disagree with the listing page's ordering. */
+/** Every public project, in display order — cookie-free anon read so ISR
+ *  stays active and non-public projects / `private_notes` never leak. */
 async function loadAllProjects(): Promise<ProjectCaseStudy[]> {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("projects")
-    .select("*")
-    .order("sort_order", { ascending: true })
-    .returns<ProjectRow[]>();
-
-  return (data ?? []).map((row, index) => toProjectCaseStudy(row, index));
+  const rows = await fetchPublicProjects();
+  return rows.map((row, index) => toProjectCaseStudy(row, index));
 }
 
-/**
- * Build-time param enumeration needs its own plain anon-key client — the
- * cookie-bound one in `@/lib/supabase/server` depends on `next/headers`,
- * which has no request to read cookies from while `generateStaticParams`
- * runs. Mirrors `src/app/sitemap.ts`.
- */
 export async function generateStaticParams(): Promise<{ slug: string }[]> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return [];
-
   try {
-    const supabase = createSupabaseClient(url, key);
-    const { data } = await supabase.from("projects").select("slug").returns<{ slug: string }[]>();
-    return (data ?? []).filter((row) => row.slug).map((row) => ({ slug: row.slug }));
+    const rows = await fetchPublicProjectSlugs();
+    return rows.map((row) => ({ slug: row.slug }));
   } catch {
     // Falls back to on-demand rendering for every slug — never fail the build.
     return [];
@@ -105,6 +87,7 @@ export default async function ProjectDetailPage({
 
   const related = findRelatedProjects(project, projects, 4);
   const nextProject = findNextProject(project, projects);
+  const linkedProgress = await fetchPublicProgressForProject(project.id, 6);
 
   const canonicalUrl = absoluteUrl(`/projects/${project.slug}`);
   const jsonLd = {
@@ -162,6 +145,17 @@ export default async function ProjectDetailPage({
 
           <ProjectFactRow project={project} />
 
+          {project.metrics.length > 0 && (
+            <div className="case-study-kpis" aria-label="Operational and business outcomes">
+              {project.metrics.map((metric, idx) => (
+                <div key={`${metric.label}-${idx}`} className="case-study-kpi">
+                  <p className="case-study-kpi__value">{metric.value}</p>
+                  <p className="case-study-kpi__label">{metric.label}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
           {(project.links.live || project.links.github) && (
             <div className="mt-8 flex flex-wrap gap-3">
               {project.links.live && (
@@ -205,17 +199,24 @@ export default async function ProjectDetailPage({
       <Container className="mt-14 lg:mt-16">
         <div className="case-study-grid">
           <article className="case-study-article">
+            {project.problem && (
+              <section className="case-study-section">
+                <h2>Context &amp; problem</h2>
+                <p className="whitespace-pre-line">{project.problem}</p>
+              </section>
+            )}
+
+            {project.solution && (
+              <section className="case-study-section">
+                <h2>System &amp; tech built</h2>
+                <p className="whitespace-pre-line">{project.solution}</p>
+              </section>
+            )}
+
             {project.overview && (
               <section className="case-study-section">
                 <h2>Overview</h2>
                 <p>{project.overview}</p>
-              </section>
-            )}
-
-            {project.problem && (
-              <section className="case-study-section">
-                <h2>The problem</h2>
-                <p>{project.problem}</p>
               </section>
             )}
 
@@ -268,7 +269,7 @@ export default async function ProjectDetailPage({
 
             {project.outcome && project.outcome.length > 0 && (
               <section className="case-study-section">
-                <h2>Outcome</h2>
+                <h2>Operational &amp; business outcome</h2>
                 <SectionBulletList
                   items={project.outcome}
                   accent={project.isAiRelated ? "indigo" : "green"}
@@ -280,6 +281,17 @@ export default async function ProjectDetailPage({
               <section className="case-study-section">
                 <h2>Lessons learned</h2>
                 <p>{project.lessonsLearned}</p>
+              </section>
+            )}
+
+            {linkedProgress.length > 0 && (
+              <section className="case-study-section">
+                <h2>Build &amp; operations log</h2>
+                <div className="mt-4 flex flex-col gap-3">
+                  {linkedProgress.map((entry) => (
+                    <ProgressEntryCard key={entry.id} entry={entry} compact />
+                  ))}
+                </div>
               </section>
             )}
           </article>

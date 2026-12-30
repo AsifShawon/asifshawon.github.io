@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 
-import { createClient } from "@/lib/supabase/server";
+import { fetchPublicProjects } from "@/lib/projectQueries";
 import { pageMetadata } from "@/lib/site";
-import type { ProjectRow } from "@/lib/supabase/types";
 import ProjectsView from "./ProjectsView";
 import { toProjectCaseStudy } from "./transform";
+
+export const revalidate = 3600;
 
 export const metadata: Metadata = pageMetadata({
   title: "Projects",
@@ -14,14 +15,8 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default async function ProjectsPage() {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("projects")
-    .select("*")
-    .order("sort_order", { ascending: true })
-    .returns<ProjectRow[]>();
-
-  const projects = (data ?? []).map((row, index) => toProjectCaseStudy(row, index));
+  const rows = await fetchPublicProjects();
+  const projects = rows.map((row, index) => toProjectCaseStudy(row, index));
 
   return <ProjectsView projects={projects} />;
 }
