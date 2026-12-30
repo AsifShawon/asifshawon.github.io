@@ -1,7 +1,5 @@
 "use client";
 import { useEffect, useState, useCallback } from 'react';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { Course, GradeScale } from '../types';
 
 // Tesseract is imported dynamically to reduce bundle size
@@ -564,8 +562,13 @@ Extract all courses now:`;
         });
     };
 
-    // Export function
-    const exportToPDF = () => {
+    // Export function (lazy browser-only import keeps SSR/Workers bundles lean)
+    const exportToPDF = async () => {
+        if (typeof window === 'undefined') return;
+        const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+            import('jspdf'),
+            import('jspdf-autotable'),
+        ]);
         const doc = new jsPDF();
         
         // Title

@@ -1,13 +1,11 @@
 import { NextResponse } from "next/server";
-import nodemailer from "nodemailer";
 
 import { CONTACT_EMAIL } from "@/lib/site";
 
-/** Nodemailer needs the Node runtime — it will not run on the Edge runtime. */
-export const runtime = "nodejs";
 /** Never cached: this endpoint has side effects only. */
 export const dynamic = "force-dynamic";
 
+const RESEND_API_URL = "https://api.resend.com/emails";
 const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
 /** Mirrors the client-side limits so a crafted request can't bypass them. */
@@ -198,12 +196,12 @@ export async function POST(request: Request) {
   }
 
   // ------------------------------------------------------------------- email
-  const user = process.env.CONTACT_EMAIL_USER;
-  const pass = process.env.CONTACT_EMAIL_APP_PASSWORD;
+  // Uses Resend's HTTP API (`fetch`) so this route runs natively on
+  // Cloudflare Workers (`workerd`) as well as Node/Vercel without raw SMTP.
+  const resendApiKey = process.env.RESEND_API_KEY?.trim();
 
-  if (!user || !pass) {
-    // Log for the operator; tell the visitor something honest and useful.
-    console.error("[contact] CONTACT_EMAIL_USER / CONTACT_EMAIL_APP_PASSWORD are not set");
+  if (!resendApiKey) {
+    console.error("[contact] RESEND_API_KEY is not set");
     return NextResponse.json(
       {
         error: `The message service is temporarily unavailable. Please email me directly at ${CONTACT_EMAIL}.`,
@@ -212,6 +210,8 @@ export async function POST(request: Request) {
     );
   }
 
+  const from =
+    process.env.CONTACT_EMAIL_FROM?.trim() || "Portfolio Contact <onboarding@resend.dev>";
   const to = process.env.CONTACT_EMAIL_TO?.trim() || CONTACT_EMAIL;
   const sentAt = new Date().toLocaleString("en-GB", {
     dateStyle: "full",
@@ -255,23 +255,33 @@ export async function POST(request: Request) {
   `;
 
   try {
-    const transporter = nodemailer.createTransport({
-      service: "gmail",
-      auth: { user, pass },
+    const emailRes = await fetch(RESEND_API_URL, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${resendApiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to: [to],
+        reply_to: `${name.replace(/"/g, "")} <${email}>`,
+        subject: `[Portfolio] ${subject}`,
+        text,
+        html,
+      }),
     });
 
-    await transporter.sendMail({
-      // Gmail SMTP rewrites `from` to the authenticated account anyway, so the
-      // visitor's address goes in `replyTo` — hitting Reply answers them.
-      from: `"Portfolio Contact" <${user}>`,
-      to,
-      replyTo: `"${name.replace(/"/g, "")}" <${email}>`,
-      subject: `[Portfolio] ${subject}`,
-      text,
-      html,
-    });
+    if (!emailRes.ok) {
+      const errText = await emailRes.text().catch(() => "");
+      console.error("[contact] Resend API error:", emailRes.status, errText);
+      return NextResponse.json(
+        {
+          error: `Something went wrong sending your message. Please try again, or email me directly at ${CONTACT_EMAIL}.`,
+        },
+        { status: 502 }
+      );
+    }
   } catch (error) {
-    // Never leak SMTP internals to the browser.
     console.error("[contact] send failed:", error);
     return NextResponse.json(
       {
